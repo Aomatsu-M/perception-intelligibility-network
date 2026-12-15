@@ -1,5 +1,500 @@
-import{useState,useEffect}from'react';import{AudioLines,LayoutDashboard,Headphones,Mic2,Users,Shield,Settings,Play,Square,ArrowRight,Volume2,Trash2,FilePenLine}from'lucide-react';
-export default function App(){const[role,setRole]=useState('student'),[view,setView]=useState('perception'),[answer,setAnswer]=useState(''),[locked,setLocked]=useState(false),[recording,setRecording]=useState(false),[sec,setSec]=useState(0),[toast,setToast]=useState('');const say=t=>{setToast(t);setTimeout(()=>setToast(''),2200)};useEffect(()=>{if(!recording)return;const i=setInterval(()=>setSec(s=>s+1),1000);return()=>clearInterval(i)},[recording]);const nav=role==='teacher'?[['dash','クラス概要',LayoutDashboard],['map','混同マップ',AudioLines],['privacy','音声管理',Shield]]:[['perception','聞き分け',Headphones],['speak','発話する',Mic2],['listen','聞き手になる',Users],['privacy','音声データ',Shield]];return <div className="app"><header className="topbar"><div className="brand"><div className="logo"><AudioLines size={19}/></div><span>Perception → Intelligibility</span></div><div className="top-actions"><div className="role"><button className={role==='teacher'?'active':''} onClick={()=>{setRole('teacher');setView('dash')}}>教員</button><button className={role==='student'?'active':''} onClick={()=>{setRole('student');setView('perception')}}>生徒</button></div><button className="icon-btn"><Settings size={17}/></button></div></header><div className="shell"><aside><p className="nav-label">Sound network</p><div className="nav">{nav.map(([id,l,I])=><button className={view===id?'active':''} onClick={()=>setView(id)} key={id}><I size={16}/>{l}</button>)}</div><div className="side-note"><strong>点数ではなく、届いた意味。</strong><p>複数の人が何と理解したかを主要な結果にします。</p></div></aside><main>{role==='teacher'?<Teacher view={view} say={say}/>:<Student view={view} setView={setView} answer={answer} setAnswer={setAnswer} locked={locked} setLocked={setLocked} recording={recording} setRecording={setRecording} sec={sec} say={say}/>}</main>{toast&&<div className="toast">{toast}</div>}</div></div>}
-function Student({view,setView,answer,setAnswer,locked,setLocked,recording,setRecording,sec,say}){if(view==='privacy')return <><Head e="YOUR AUDIO DATA" t="録音は、7日で消えます。" p="保存目的・削除予定・状態をいつでも確認できます。"/><div className="card"><div className="row"><div><div className="row-title">発話 PIN-0828-01</div><div className="row-sub">聞き手割当のため · 2026/09/04 自動削除</div></div><span className="status">あと7日</span></div><div className="row"><div><div className="row-title">発話 PIN-0818-02</div><div className="row-sub">削除証跡のみ保持</div></div><span className="status ok"><Trash2 size={12}/>削除済み</span></div></div></>;if(view==='speak')return <><Head e="SPEAK · INTENT LOCKED" t="意図した語を、ひとつ届ける。" p="録音はこの端末内でプレビューし、提出後は匿名の聞き手3名に割り当てます。"/><div className="grid"><div className="card span5"><span className="pill">YOUR INTENT</span><div className="big-number" style={{fontSize:45,marginTop:18}}>light</div><p className="muted">「光」 · 候補 right / light</p><div className="notice">意図キーは固定済みです。</div></div><div className="card span7"><div className="timer"><button className="icon-btn" style={{width:72,height:72,borderRadius:'50%',margin:'0 auto 14px',background:recording?'var(--accent)':'var(--ink)',color:'#fff'}} onClick={()=>setRecording(!recording)}>{recording?<Square/>:<Mic2/>}</button><div className="big-number" style={{fontSize:34}}>00:{String(sec).padStart(2,'0')}</div><p className="muted">{recording?'録音中…':'タップして録音'}</p></div><button className="primary" style={{width:'100%'}} onClick={()=>{setRecording(false);say('3人の聞き手へ匿名で提出しました')}}>この発話を提出</button></div></div></>;if(view==='listen')return <><Head e="LISTENER 2 OF 3" t="何と聞こえましたか？" p="話者の正解は表示しません。聞こえた意味と確信度だけを答えます。"/><div className="card"><button className="secondary" style={{marginBottom:18}} onClick={()=>say('音声を再生しました')}><Volume2 size={17}/>音声を再生</button><div className="option-grid"><button className="option">right · 右</button><button className="option selected">light · 光</button></div><div className="field"><label>確信度 77%</label><input type="range" defaultValue="77"/></div><button className="primary" onClick={()=>say('聞き取り結果を提出しました')}>回答を確定</button></div></>;return <><Head e="PERCEPTION · ITEM 04 / 08" t={locked?'最初の判断を残しました。':'紙で聞いたあと、選ぶ。'} p={locked?'正解を見る前に、混同しやすい対立をもう一度聞きます。':'紙に書いた番号・候補・迷いを、短く入力してください。'}/>{locked?<div className="grid"><div className="card span6"><span className="pill">YOUR ANSWER</span><h2 style={{fontSize:28,margin:'20px 0'}}>right</h2><p className="muted">確信度 62% · 手掛かり「語頭」</p></div><div className="card span6"><span className="pill">MINIMAL CONTRAST</span><h2 style={{fontSize:28,margin:'20px 0'}}>right ↔ light</h2><button className="secondary" onClick={()=>say('対立音声を再生しました')}><Play size={16}/>聴き比べる</button></div><div className="card span12"><div className="paper-box"><FilePenLine/><h2>違いの仮説を紙に書く</h2><p className="muted">口や舌の動きではなく、聞こえた手掛かりを自分の言葉で残します。</p><button className="primary" onClick={()=>setView('speak')}>発話へ進む <ArrowRight size={16}/></button></div></div></div>:<div className="card"><button className="secondary" onClick={()=>say('音声を再生しました')}><Volume2 size={17}/>音声 04 を再生</button><div className="option-grid">{['right · 右','light · 光','どちらとも決められない'].map(x=><button key={x} className={'option '+(answer===x?'selected':'')} onClick={()=>setAnswer(x)}>{x}</button>)}</div><div className="field"><label>迷った候補</label><select><option>light</option><option>right</option><option>なし</option></select></div><div className="field"><label>確信度 62%</label><input type="range" defaultValue="62"/></div><button className="primary" disabled={!answer} onClick={()=>{setLocked(true);say('初答を固定しました')}}>初答を確定</button></div>}</>}
-function Teacher({view,say}){if(view==='privacy')return <><Head e="AUDIO RETENTION" t="残す音声を、最小限に。" p="原音は7日で自動削除し、削除証跡と匿名集計だけを残します。"/><div className="grid"><Metric n="94" l="保存中" d="すべて同意済み"/><Metric n="31" l="24時間以内" d="本日の提出"/><Metric n="63" l="7日以内" d="聞き手割当中"/><Metric n="128" l="削除済み" d="証跡のみ"/><div className="card span12"><table className="table"><thead><tr><th>匿名ID</th><th>目的</th><th>削除予定</th><th>状態</th></tr></thead><tbody><tr><td>PIN-0828-01</td><td>人間理解可能性</td><td>9/4 16:00</td><td><span className="status">保存中</span></td></tr><tr><td>PIN-0818-02</td><td>再発話差分</td><td>8/25 16:00</td><td><span className="status ok">削除済み</span></td></tr></tbody></table></div></div></>;return <><Head e="2年D組 · /r/–/l/" t="聞ける音を、伝わる発話へ。" p="AI点数ではなく、人間の聞き手が受け取った意味を見ます。"/><div className="grid"><Metric n="72%" l="知覚正答" d="未知話者 +5pt"/><Metric n="2.3 / 3" l="意図一致" d="初回 +0.4"/><Metric n="18%" l="高確信混同" d="前回比 −6pt"/><Metric n="7日" l="原音保持" d="自動削除"/><div className="card span7"><div className="card-head"><h2>クラス混同マップ</h2><span className="pill">匿名表示</span></div><table className="table"><thead><tr><th>意図</th><th>right</th><th>light</th><th>不明</th></tr></thead><tbody><tr><td>right</td><td><b>74%</b></td><td>19%</td><td>7%</td></tr><tr><td>light</td><td>23%</td><td><b>69%</b></td><td>8%</td></tr><tr><td>rice</td><td>13%</td><td>5%</td><td><b>82%</b></td></tr></tbody></table></div><div className="card span5"><div className="card-head"><h2>人間理解可能性</h2><span className="status ok">再発話 +16%</span></div><div className="donut"></div><div className="legend"><span><i className="dot" style={{background:'var(--accent2)'}}/>一致</span><span><i className="dot"/>別候補</span></div></div></div></>}
-function Metric({n,l,d}){return <div className="card span3 metric"><div className="label">{l}</div><div className="value">{n}</div><div className="delta">{d}</div></div>}function Head({e,t,p}){return <div className="hero"><div><div className="eyebrow">{e}</div><h1>{t}</h1><p>{p}</p></div></div>}
+import { useCallback, useMemo, useState } from 'react'
+import {
+  AudioLines,
+  CalendarClock,
+  ClipboardCheck,
+  FilePenLine,
+  Headphones,
+  LayoutDashboard,
+  Lock,
+  Mic2,
+  Play,
+  Shield,
+  Sparkles,
+  Users,
+} from 'lucide-react'
+
+/* ------------------------------------------------------------------ */
+/* データ（C6）。すべて 教材データ等/04 の正本を @data alias で直参照する */
+/* ------------------------------------------------------------------ */
+import sessionsData from '@data/sessions.json'
+import contrastsData from '@data/contrasts.json'
+import stimuliData from '@data/stimuli.json'
+import intentCardsData from '@data/intent_cards.json'
+import cueTagsData from '@data/cue_tags.json'
+import strategyTagsData from '@data/strategy_tags.json'
+import studentsData from '@data/students.mock.json'
+import perceptionAttemptsData from '@data/perception_attempts.mock.json'
+import speakingAttemptsData from '@data/speaking_attempts.mock.json'
+import listenerJudgmentsData from '@data/listener_judgments.mock.json'
+
+import {
+  appendEvent,
+  loadDayOffset,
+  loadEvents,
+  resetEvents,
+  saveDayOffset,
+} from './lib/store.js'
+import { PHASES, SELF_ID, lockedCount, project, viewGate } from './lib/session.js'
+import { attemptsAssignedTo, listenersFor, reproduceJudgments } from './lib/assign.js'
+import { todayIso } from './lib/transfer.js'
+import { EmptyState, Head } from './components/ui.jsx'
+import Teacher from './components/TeacherViews.jsx'
+import StudentPerception from './components/StudentPerception.jsx'
+import StudentSpeak from './components/StudentSpeak.jsx'
+import StudentListen from './components/StudentListen.jsx'
+import {
+  StudentPrivacy,
+  StudentRecord,
+  StudentReintegrate,
+  StudentResult,
+} from './components/StudentViews.jsx'
+
+/* ------------------------------------------------------------------ */
+
+const SESSION = sessionsData[0]
+const STIM_BY_ID = Object.fromEntries(stimuliData.map((s) => [s.id, s]))
+const STIMULUS_IDS = SESSION.stimulus_ids
+const BASE_DATE = (SESSION.paper_lock_at || '2026-09-01').slice(0, 10)
+
+/** 同梱モックのうち本人（SELF_ID）の行は除外し、モック39人＋本人の実データ＝40人にする（C7） */
+const PEER_ATTEMPTS = perceptionAttemptsData.filter((a) => a.student_id !== SELF_ID)
+const PEER_SPEAKING = speakingAttemptsData.filter((a) => a.student_id !== SELF_ID)
+const PEER_JUDGMENTS = listenerJudgmentsData.filter(
+  (j) => j.listener_id !== SELF_ID && !j.speaking_attempt_id.startsWith('sa-040-'),
+)
+
+const TEACHER_NAV = [
+  ['home', '概要', LayoutDashboard],
+  ['live', '授業を進行', Play],
+  ['map', '混同マップ', AudioLines],
+  ['queue', '確認キュー', ClipboardCheck],
+  ['privacy', '音声管理', Shield],
+]
+
+const STUDENT_NAV = [
+  ['perception', '聞き分け', Headphones],
+  ['speak', '発話する', Mic2],
+  ['listen', '聞き手になる', Users],
+  ['result', '結果を見る', Sparkles],
+  ['reintegrate', '紙で再統合', FilePenLine],
+  ['record', '学びの記録', CalendarClock],
+  ['privacy', '音声データ', Shield],
+]
+
+export default function App() {
+  const [events, setEvents] = useState(loadEvents)
+  const [role, setRole] = useState('teacher')
+  const [teacherView, setTeacherView] = useState('home')
+  const [studentView, setStudentView] = useState('perception')
+  const [toast, setToast] = useState('')
+  const [dayOffset, setDayOffset] = useState(loadDayOffset)
+
+  const state = useMemo(() => project(events, SESSION), [events])
+  const today = todayIso(dayOffset)
+
+  const say = useCallback((text) => {
+    setToast(text)
+    window.setTimeout(() => setToast(''), 2600)
+  }, [])
+
+  const append = useCallback((type, payload) => {
+    setEvents(appendEvent(type, payload))
+  }, [])
+
+  /* ---------------------------------------------------------------- */
+  /* 本人の実データをモック39人分と同じ形に揃えて集計母集団にする       */
+  /* ---------------------------------------------------------------- */
+
+  const selfAttempts = useMemo(
+    () =>
+      STIMULUS_IDS.map((id) => {
+        const revs = state.perceptionRevisions[id] || []
+        const latest = revs.length ? revs[revs.length - 1] : state.perception[id]
+        return latest ? { ...latest, id: `pa-self-${id}`, student_id: SELF_ID } : null
+      }).filter(Boolean),
+    [state.perception, state.perceptionRevisions],
+  )
+
+  const selfSpeaking = useMemo(
+    () =>
+      [1, 2]
+        .filter((n) => state.speaking[n])
+        .map((n) => ({ ...state.speaking[n], id: `sa-self-${n}`, student_id: SELF_ID })),
+    [state.speaking],
+  )
+
+  /** 本人の発話に対する聞き手3名の回答（単独端末では決定論的に再現する。AI採点ではない） */
+  const selfSpeakingJudgments = useMemo(
+    () =>
+      selfSpeaking.flatMap((sa) => {
+        const card = intentCardsData.find((c) => c.id === sa.intent_card_id)
+        return reproduceJudgments({
+          listenerIds: listenersFor(studentsData, SELF_ID, sa.attempt_no),
+          attemptKey: `${SELF_ID}-${sa.attempt_no}`,
+          targetKey: sa.target_key,
+          distractorKey: (card && card.distractor_keys[0]) || sa.target_key,
+          attemptNo: sa.attempt_no,
+        }).map((j, i) => ({ ...j, id: `lj-self-${sa.attempt_no}-${i}`, speaking_attempt_id: sa.id }))
+      }),
+    [selfSpeaking],
+  )
+
+  /** 本人が聞き手として提出した回答 */
+  const selfListenerJudgments = useMemo(
+    () =>
+      Object.values(state.judged).map((j) => ({
+        ...j,
+        id: `lj-self-in-${j.speaking_attempt_id}`,
+        listener_id: SELF_ID,
+      })),
+    [state.judged],
+  )
+
+  const allAttempts = useMemo(() => PEER_ATTEMPTS.concat(selfAttempts), [selfAttempts])
+  const allSpeaking = useMemo(() => PEER_SPEAKING.concat(selfSpeaking), [selfSpeaking])
+  const attemptById = useMemo(
+    () => Object.fromEntries(allSpeaking.map((s) => [s.id, s])),
+    [allSpeaking],
+  )
+  const allJudgments = useMemo(
+    () => PEER_JUDGMENTS.concat(selfSpeakingJudgments, selfListenerJudgments),
+    [selfSpeakingJudgments, selfListenerJudgments],
+  )
+
+  /* ---------------------------------------------------------------- */
+  /* 本人が取り組む対立。初答で最も外した対立を選ぶ（無ければ第1対立）   */
+  /* ---------------------------------------------------------------- */
+  const focusContrastId = useMemo(() => {
+    const miss = new Map()
+    for (const a of selfAttempts) {
+      const s = STIM_BY_ID[a.stimulus_id]
+      if (!s || a.selected_key === s.correct_key) continue
+      miss.set(s.contrast_id, (miss.get(s.contrast_id) || 0) + 1)
+    }
+    const top = [...miss.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
+    return top ? top[0] : SESSION.contrast_ids[0]
+  }, [selfAttempts])
+
+  /* ---------------------------------------------------------------- */
+  /* 聞き手としての割当（FR-04-006 / FR-04-011）                        */
+  /* ---------------------------------------------------------------- */
+  const assignments = useMemo(() => {
+    const out = []
+    for (const attemptNo of [1, 2]) {
+      const speakers = attemptsAssignedTo(studentsData, SELF_ID, attemptNo)
+      speakers.forEach((speakerId, i) => {
+        const sa = PEER_SPEAKING.find(
+          (s) => s.student_id === speakerId && s.attempt_no === attemptNo,
+        )
+        if (!sa) return
+        out.push({
+          speaking_attempt_id: sa.id,
+          intent_card_id: sa.intent_card_id,
+          contrast_id: sa.contrast_id,
+          audio_uri: sa.audio_uri,
+          attempt_no: attemptNo,
+          /** 話者は匿名。誰の発話かは聞き手に出さない（§9-5） */
+          display_code: `発話 ${attemptNo === 1 ? 'A' : 'B'}-${String(i + 1).padStart(2, '0')}`,
+        })
+      })
+    }
+    return out
+  }, [])
+
+  const listenersByAttempt = useMemo(
+    () => ({
+      1: listenersFor(studentsData, SELF_ID, 1),
+      2: listenersFor(studentsData, SELF_ID, 2),
+    }),
+    [],
+  )
+
+  /* ---------------------------------------------------------------- */
+
+  const view = role === 'teacher' ? teacherView : studentView
+  const setView = role === 'teacher' ? setTeacherView : setStudentView
+  const nav = role === 'teacher' ? TEACHER_NAV : STUDENT_NAV
+
+  const gateOf = (id) =>
+    viewGate(id, {
+      role,
+      phase: state.phase,
+      state,
+      stimulusIds: STIMULUS_IDS,
+      assignedCount: assignments.length,
+    })
+  const currentGate = gateOf(view)
+
+  const goto = (id) => {
+    const gate = gateOf(id)
+    if (!gate.allowed) {
+      say(gate.reason)
+      return
+    }
+    setView(id)
+  }
+
+  const switchRole = (next) => {
+    setRole(next)
+    if (next === 'teacher') setTeacherView('home')
+    else setStudentView('perception')
+  }
+
+  const teacherProps = {
+    view: teacherView,
+    session: SESSION,
+    students: studentsData,
+    contrasts: contrastsData,
+    state,
+    stimById: STIM_BY_ID,
+    allAttempts,
+    allJudgments,
+    attemptById,
+    attemptsData: PEER_ATTEMPTS,
+    speakingData: allSpeaking,
+    today,
+    append,
+    say,
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <div className="logo" aria-hidden="true">
+            <AudioLines size={19} />
+          </div>
+          <span>Perception → Intelligibility</span>
+        </div>
+        <div className="top-actions">
+          <span className="pill phase-pill">
+            現在のフェーズ: {PHASES.find((p) => p.id === state.phase)?.label || state.phase}
+          </span>
+          <div className="role" role="group" aria-label="役割の切り替え">
+            <button
+              type="button"
+              className={role === 'teacher' ? 'active' : ''}
+              aria-pressed={role === 'teacher'}
+              onClick={() => switchRole('teacher')}
+            >
+              教員
+            </button>
+            <button
+              type="button"
+              className={role === 'student' ? 'active' : ''}
+              aria-pressed={role === 'student'}
+              onClick={() => switchRole('student')}
+            >
+              生徒
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="shell">
+        <aside>
+          <p className="nav-label" id="nav-label">
+            Sound network
+          </p>
+          <nav className="nav" aria-labelledby="nav-label">
+            {nav.map(([id, label, Icon]) => {
+              const gate = gateOf(id)
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={view === id ? 'active' : ''}
+                  aria-current={view === id ? 'page' : undefined}
+                  disabled={!gate.allowed}
+                  title={gate.allowed ? undefined : gate.reason}
+                  onClick={() => goto(id)}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{label}</span>
+                  {!gate.allowed && <Lock size={13} aria-hidden="true" className="nav-lock" />}
+                </button>
+              )
+            })}
+          </nav>
+
+          {/* C3: 開けない理由を文言で示す */}
+          {nav.some(([id]) => !gateOf(id).allowed) && (
+            <ul className="gate-notes">
+              {nav
+                .filter(([id]) => !gateOf(id).allowed)
+                .map(([id, label]) => (
+                  <li key={id}>
+                    <b>{label}</b>
+                    {gateOf(id).reason}
+                  </li>
+                ))}
+            </ul>
+          )}
+
+          <div className="side-note">
+            <strong>点数ではなく、届いた意味。</strong>
+            <p>
+              複数の人が何と理解したかを主要な結果にします。発音の採点は行いません。
+              初答は {lockedCount(state, STIMULUS_IDS)} / {STIMULUS_IDS.length} 件が確定済みです。
+            </p>
+          </div>
+        </aside>
+
+        <main>
+          {!currentGate.allowed ? (
+            <>
+              <Head eyebrow="LOCKED" title="まだ開けません。" text={currentGate.reason} />
+              <EmptyState>{currentGate.reason}</EmptyState>
+            </>
+          ) : role === 'teacher' ? (
+            <Teacher {...teacherProps} />
+          ) : (
+            <Student
+              view={studentView}
+              setView={setStudentView}
+              state={state}
+              assignments={assignments}
+              listenersByAttempt={listenersByAttempt}
+              focusContrastId={focusContrastId}
+              today={today}
+              dayOffset={dayOffset}
+              setDayOffset={(d) => setDayOffset(saveDayOffset(d))}
+              resetAll={() => {
+                setEvents(resetEvents())
+                say('この端末の記録を消去しました')
+              }}
+              append={append}
+              say={say}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* C10: 900px 以下でもナビを失わない */}
+      <nav className="bottom-tabs" aria-label="画面切り替え（モバイル）">
+        {nav.map(([id, label, Icon]) => {
+          const gate = gateOf(id)
+          return (
+            <button
+              key={id}
+              type="button"
+              className={view === id ? 'active' : ''}
+              aria-current={view === id ? 'page' : undefined}
+              disabled={!gate.allowed}
+              title={gate.allowed ? undefined : gate.reason}
+              onClick={() => goto(id)}
+            >
+              <Icon size={17} aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          )
+        })}
+      </nav>
+
+      <div className="toast-region" role="status" aria-live="polite">
+        {toast && <div className="toast">{toast}</div>}
+      </div>
+    </div>
+  )
+}
+
+/* ================================================================== */
+/* 生徒画面の振り分け                                                  */
+/* ================================================================== */
+
+function Student({
+  view,
+  setView,
+  state,
+  assignments,
+  listenersByAttempt,
+  focusContrastId,
+  today,
+  dayOffset,
+  setDayOffset,
+  resetAll,
+  append,
+  say,
+}) {
+  if (view === 'speak')
+    return (
+      <StudentSpeak
+        session={SESSION}
+        state={state}
+        intentCards={intentCardsData}
+        contrasts={contrastsData}
+        strategyTags={strategyTagsData}
+        focusContrastId={focusContrastId}
+        append={append}
+        say={say}
+      />
+    )
+
+  if (view === 'listen')
+    return (
+      <StudentListen
+        assignments={assignments}
+        intentCards={intentCardsData}
+        state={state}
+        append={append}
+        say={say}
+      />
+    )
+
+  if (view === 'result')
+    return (
+      <StudentResult
+        state={state}
+        listenersByAttempt={listenersByAttempt}
+        intentCards={intentCardsData}
+        strategyTags={strategyTagsData}
+        setView={setView}
+      />
+    )
+
+  if (view === 'reintegrate')
+    return (
+      <StudentReintegrate
+        state={state}
+        cueTags={cueTagsData}
+        strategyTags={strategyTagsData}
+        contrasts={contrastsData}
+        focusContrastId={focusContrastId}
+        append={append}
+        say={say}
+      />
+    )
+
+  if (view === 'record')
+    return (
+      <StudentRecord
+        state={state}
+        stimuli={stimuliData}
+        baseDate={BASE_DATE}
+        today={today}
+        focusContrastId={focusContrastId}
+        dayOffset={dayOffset}
+        setDayOffset={setDayOffset}
+        resetAll={resetAll}
+        append={append}
+        say={say}
+      />
+    )
+
+  if (view === 'privacy')
+    return <StudentPrivacy state={state} session={SESSION} today={today} />
+
+  return (
+    <StudentPerception
+      session={SESSION}
+      state={state}
+      stimById={STIM_BY_ID}
+      stimulusIds={STIMULUS_IDS}
+      cueTags={cueTagsData}
+      phase={state.phase}
+      append={append}
+      say={say}
+    />
+  )
+}
